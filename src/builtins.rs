@@ -15,7 +15,7 @@ pub fn cmd_cd(arg: Option<String>) -> Result<i32> {
     if let Err(e) = env::set_current_dir(&target) {
         bail!("cd: {}: {}", target.display(), e);
     }
-    env::set_var("OLDPWD", old);
+    std::env::set_var("OLDPWD", old);
     Ok(0)
 }
 
@@ -32,6 +32,6 @@ pub fn cmd_exit(code: Option<i32>) -> Result<i32> {
 
 pub fn cmd_export(key: String, value: String) -> Result<i32> {
     if key.is_empty() { bail!("export: empty variable name"); }
-    env::set_var(key, value);
+    std::env::set_var(key, value);
     Ok(0)
 }

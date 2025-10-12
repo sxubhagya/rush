@@ -5,7 +5,8 @@ mod types;
 mod ui;
 
 use anyhow::Result;
-use rustyline::{error::ReadlineError, DefaultEditor};
+use rustyline::{error::ReadlineError, Editor};
+use rustyline::history::DefaultHistory;
 use std::env;
 use std::io::{self, BufRead};
 
@@ -38,7 +39,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let mut rl = DefaultEditor::new()?;
+    let mut rl = Editor::<ui::RushHelper, DefaultHistory>::new()?;
     rl.set_helper(Some(ui::RushHelper::new()));
     // Load history if exists
     if rl.load_history(".rush_history").is_err() {

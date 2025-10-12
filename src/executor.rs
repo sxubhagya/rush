@@ -56,7 +56,6 @@ fn run_external(cmd: &CommandSpec) -> Result<i32> {
                     std::process::exit(127);
                 }
             }
-            unreachable!();
         }
         ForkResult::Parent { child } => {
             if cmd.is_background {
@@ -108,7 +107,6 @@ fn run_pipeline(cmds: &[CommandSpec], background: bool) -> Result<i32> {
                     Ok(_) => unreachable!(),
                     Err(e) => { eprintln!("rush: exec failed: {}", e); std::process::exit(127); }
                 }
-                unreachable!();
             }
             ForkResult::Parent { child } => {
                 children.push(child);

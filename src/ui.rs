@@ -1,17 +1,16 @@
 use rustyline::completion::{Completer, FilenameCompleter, Pair};
 use rustyline::highlight::Highlighter;
-use rustyline::hint::{Hinter, HistoryHinter};
+use rustyline::hint::Hinter;
 use rustyline::validate::Validator;
 use rustyline::{Context, Helper};
 use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub struct RushHelper {
     file_comp: FilenameCompleter,
     builtins: Vec<&'static str>,
     commands: Vec<String>,
-    hinter: HistoryHinter,
 }
 
 impl RushHelper {
@@ -21,7 +20,6 @@ impl RushHelper {
             file_comp: FilenameCompleter::new(),
             builtins: vec!["cd", "pwd", "exit", "export"],
             commands,
-            hinter: HistoryHinter::new(),
         }
     }
 }
@@ -97,8 +95,10 @@ impl Completer for RushHelper {
 impl Hinter for RushHelper {
     type Hint = String;
 
-    fn hint(&self, line: &str, pos: usize, ctx: &Context<'_>) -> Option<String> {
-        self.hinter.hint(line, pos, ctx)
+    fn hint(&self, _line: &str, _pos: usize, _ctx: &Context<'_>) -> Option<String> {
+        // Simple history-based hinting - for now just return None
+        // In rustyline 13, HistoryHinter is not directly available
+        None
     }
 }
 

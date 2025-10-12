@@ -2,9 +2,7 @@
 name = "rush"
 version = "0.1.0"
 edition = "2021"
-authors = ["CS-3810 <you@example.com>"]
 description = "A Unix-like shell in Rust for CS-3810"
-license = "MIT"
 
 [dependencies]
 anyhow = "1.0"
