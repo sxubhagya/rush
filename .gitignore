@@ -12,5 +12,5 @@ target/
 # Logs
 *.log
 
-*.txt
-*.md
+# Frontend dependencies (do not commit)
+gui/node_modules/
