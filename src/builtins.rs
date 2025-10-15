@@ -1,5 +1,5 @@
-use anyhow::{bail, Result};
-use std::{env, path::Path};
+use anyhow::{bail, Context, Result};
+use std::{env, fs, path::{Path, PathBuf}};
 
 pub fn cmd_cd(arg: Option<String>) -> Result<i32> {
     let target = match arg.as_deref() {
@@ -36,12 +36,49 @@ pub fn cmd_export(key: String, value: String) -> Result<i32> {
     Ok(0)
 }
 
+fn read_to_string_if_exists(p: &Path) -> Option<String> {
+    if p.exists() { fs::read_to_string(p).ok() } else { None }
+}
+
+fn assets_path_from_exe() -> Option<PathBuf> {
+    // Try to locate project assets relative to the compiled binary: target/(debug|release)/rush
+    // assets should be at ../../assets/ppd.txt
+    let exe = env::current_exe().ok()?;
+    let parent = exe.parent()?; // ...(debug|release)
+    let target = parent.parent()?; // .../target
+    let root = target.parent()?; // project root
+    Some(root.join("assets").join("ppd.txt"))
+}
+
+fn load_ppd_text() -> String {
+    // 1) RUSH_PPD_PATH env var
+    if let Ok(path) = env::var("RUSH_PPD_PATH") {
+        let p = PathBuf::from(path);
+        if let Some(s) = read_to_string_if_exists(&p) { return s; }
+    }
+
+    // 2) XDG config: $XDG_CONFIG_HOME/rush/ppd.txt or ~/.config/rush/ppd.txt
+    if let Ok(cfg) = env::var("XDG_CONFIG_HOME") {
+        let p = Path::new(&cfg).join("rush").join("ppd.txt");
+        if let Some(s) = read_to_string_if_exists(&p) { return s; }
+    }
+    if let Some(home) = home::home_dir() {
+        let p = home.join(".config").join("rush").join("ppd.txt");
+        if let Some(s) = read_to_string_if_exists(&p) { return s; }
+    }
+
+    // 3) Repo assets relative to executable
+    if let Some(p) = assets_path_from_exe() {
+        if let Some(s) = read_to_string_if_exists(&p) { return s; }
+    }
+
+    // 4) Fallback to embedded compile-time asset
+    include_str!("../assets/ppd.txt").to_string()
+}
+
 pub fn cmd_ppd() -> Result<i32> {
-    // Print ASCII art from assets/ppd.txt. User can customize that file.
-    // Using include_str! to embed at compile time, so no runtime file dependency.
-    const ART: &str = include_str!("../assets/ppd.txt");
-    print!("{}", ART);
-    // Ensure trailing newline for cleanliness if file doesn't end with one
-    if !ART.ends_with('\n') { println!(); }
+    let art = load_ppd_text();
+    print!("{}", art);
+    if !art.ends_with('\n') { println!(); }
     Ok(0)
 }
