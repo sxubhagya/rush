@@ -35,3 +35,13 @@ pub fn cmd_export(key: String, value: String) -> Result<i32> {
     std::env::set_var(key, value);
     Ok(0)
 }
+
+pub fn cmd_ppd() -> Result<i32> {
+    // Print ASCII art from assets/ppd.txt. User can customize that file.
+    // Using include_str! to embed at compile time, so no runtime file dependency.
+    const ART: &str = include_str!("../assets/ppd.txt");
+    print!("{}", ART);
+    // Ensure trailing newline for cleanliness if file doesn't end with one
+    if !ART.ends_with('\n') { println!(); }
+    Ok(0)
+}

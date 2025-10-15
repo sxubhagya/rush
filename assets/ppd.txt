@@ -1,0 +1,9 @@
+# Customize this ASCII art. Everything below will be printed by the `ppd` builtin.
+# Tip: You can include ANSI colors if you like.
+
+ ____   ____   ____
+|  _ \ |  _ \ |  _ \
+| |_) || |_) || |_) |
+|  __/ |  __/ |  __/
+|_|    |_|    |_|
+

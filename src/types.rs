@@ -6,6 +6,7 @@ pub enum Builtin {
     Pwd,
     Exit(Option<i32>),
     Export(String, String),
+    Ppd,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
