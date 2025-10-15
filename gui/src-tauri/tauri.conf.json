@@ -1,0 +1,28 @@
+{
+  "package": {
+    "productName": "RushGUI",
+    "version": "0.1.0"
+  },
+  "build": {
+    "beforeDevCommand": "vite",
+    "beforeBuildCommand": "vite build",
+    "devPath": "http://localhost:5173",
+    "distDir": "dist"
+  },
+  "tauri": {
+    "bundle": {
+      "identifier": "com.example.rushgui",
+      "icon": []
+    },
+    "windows": [
+      {
+        "title": "Rush",
+        "width": 1000,
+        "height": 700
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  }
+}
