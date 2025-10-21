@@ -13,19 +13,45 @@ struct AppState {
   sessions: Mutex<HashMap<String, Box<dyn portable_pty::Child + Send>>>,
 }
 
-static RUSH_PATHS: Lazy<Vec<&'static str>> = Lazy::new(|| vec![
-  "rush", // on PATH
-  "../target/debug/rush",
-  "../../target/debug/rush",
-  "../target/release/rush",
-  "../../target/release/rush",
-]);
-
 fn resolve_rush() -> String {
-  if let Ok(p) = std::env::var("RUSH_BIN") { return p; }
-  for p in RUSH_PATHS.iter() {
-    if std::path::Path::new(p).exists() { return p.to_string(); }
+  // 1) Explicit override
+  if let Ok(p) = std::env::var("RUSH_BIN") {
+    if !p.is_empty() && std::path::Path::new(&p).exists() {
+      return p;
+    }
   }
+
+  // 2) Compute repository root relative to this crate (gui/src-tauri)
+  let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+  // gui/src-tauri -> gui -> repo root (three levels up)
+  let repo_root = manifest_dir.join("../../..");
+
+  let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+  for profile in ["debug", "release"] {
+    candidates.push(repo_root.join(format!("target/{}/rush", profile)));
+  }
+
+  // 3) Also try relative to current working directory (dev server cases)
+  candidates.push(std::path::PathBuf::from("../target/debug/rush"));
+  candidates.push(std::path::PathBuf::from("../../target/debug/rush"));
+  candidates.push(std::path::PathBuf::from("../target/release/rush"));
+  candidates.push(std::path::PathBuf::from("../../target/release/rush"));
+
+  for p in candidates {
+    if p.exists() {
+      if let Ok(c) = std::fs::canonicalize(&p) {
+        return c.to_string_lossy().into_owned();
+      }
+      return p.to_string_lossy().into_owned();
+    }
+  }
+
+  // 4) Fall back to PATH lookup
+  if let Ok(path) = which::which("rush") {
+    return path.to_string_lossy().into_owned();
+  }
+
+  // 5) Last resort: rely on shell PATH
   "rush".into()
 }
 

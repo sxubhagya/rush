@@ -115,6 +115,11 @@ pub fn parse_line(line: &str) -> Result<TopLevel> {
                 let val = split.next().unwrap_or("").to_string();
                 return Ok(TopLevel::Builtin(Builtin::Export(var, val)));
             }
+            "ppd" => {
+                if redirs.iter().any(|_| true) { bail!("redirection not supported for builtins"); }
+                if argv.len() > 1 { bail!("ppd: too many arguments"); }
+                return Ok(TopLevel::Builtin(Builtin::Ppd));
+            }
             _ => {
                 return Ok(TopLevel::External(CommandSpec { argv, redirs, is_background: bg }));
             }

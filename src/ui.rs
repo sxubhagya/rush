@@ -18,7 +18,7 @@ impl RushHelper {
         let commands = collect_path_commands();
         Self {
             file_comp: FilenameCompleter::new(),
-            builtins: vec!["cd", "pwd", "exit", "export"],
+            builtins: vec!["cd", "pwd", "exit", "export", "ppd"],
             commands,
         }
     }

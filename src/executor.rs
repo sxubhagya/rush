@@ -137,6 +137,7 @@ pub fn execute(top: TopLevel) -> Result<i32> {
             Builtin::Pwd => builtins::cmd_pwd(),
             Builtin::Exit(code) => builtins::cmd_exit(code),
             Builtin::Export(k, v) => builtins::cmd_export(k, v),
+            Builtin::Ppd => builtins::cmd_ppd(),
         },
         TopLevel::External(cmd) => run_external(&cmd),
         TopLevel::Pipeline(cmds, bg) => run_pipeline(&cmds, bg),

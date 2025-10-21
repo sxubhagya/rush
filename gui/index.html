@@ -5,16 +5,88 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rush GUI</title>
     <style>
+      :root {
+        --bg: #0b1020;
+        --bg-accent: #0f1530;
+        --panel: rgba(255,255,255,0.06);
+        --panel-border: rgba(255,255,255,0.12);
+        --fg: #e6e9ef;
+        --muted: #9aa3b2;
+        --brand: #6aa4ff;
+        --brand-2: #9b72ff;
+        --tab-active: #1f2a44;
+        --tab-hover: #1a233a;
+        --radius: 12px;
+        --shadow: 0 10px 40px rgba(0,0,0,0.45);
+      }
       html, body, #root { height: 100%; margin: 0; }
-      .tabs { display: flex; gap: 8px; padding: 6px; background: #1f2937; color: #fff; }
-      .tab { padding: 4px 10px; cursor: pointer; border-radius: 4px; background: #374151; }
-      .tab.active { background: #2563eb; }
-      .term-container { height: calc(100% - 40px); }
-      #terminal { width: 100%; height: 100%; }
+      body {
+        background:
+          radial-gradient(1200px 800px at 80% -10%, rgba(155,114,255,0.15), transparent 60%),
+          radial-gradient(1000px 600px at -10% 110%, rgba(106,164,255,0.18), transparent 60%),
+          var(--bg);
+        color: var(--fg);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+      .chrome {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 12px;
+        color: var(--fg);
+        -webkit-app-region: drag;
+      }
+      .chrome .left, .chrome .right { display: flex; gap: 8px; align-items: center; }
+      .chrome .right { margin-left: auto; -webkit-app-region: no-drag; }
+      .btn {
+        -webkit-app-region: no-drag;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        color: var(--fg);
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .btn:hover { background: var(--tab-hover); }
+      .tablist { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+      .tab {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        color: var(--fg);
+        padding: 6px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+      .tab:hover { background: var(--tab-hover); }
+      .tab.active {
+        background: var(--tab-active);
+        border-color: rgba(106,164,255,0.35);
+        box-shadow: inset 0 0 0 1px rgba(106,164,255,0.15);
+      }
+      .shell-wrap { height: calc(100% - 58px); padding: 16px; }
+      .term-frame {
+        position: relative; height: 100%;
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+        border: 1px solid var(--panel-border);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .terms { position: absolute; inset: 0; }
+      .term { position: absolute; inset: 0; }
+      .term.hidden { display: none; }
+      .footer {
+        position: absolute; inset: auto 0 0 0; height: 28px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 10px; font-size: 12px; color: var(--muted);
+        background: linear-gradient(180deg, transparent, rgba(0,0,0,0.2));
+        pointer-events: none;
+      }
     </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
-  </html>
+</html>
