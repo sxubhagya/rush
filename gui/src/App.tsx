@@ -15,31 +15,6 @@ type Session = {
   unlisten?: () => void
 }
 
-function xtermThemeFromCSS() {
-  const cs = getComputedStyle(document.documentElement)
-  const pick = (v: string, d: string) => (cs.getPropertyValue(v).trim() || d)
-  return {
-    background: pick('--bg-accent', '#0f1530'),
-    foreground: pick('--fg', '#e6e9ef'),
-    black: '#1b1f2e',
-    red: '#ff6b6b',
-    green: '#7bd88f',
-    yellow: '#ffd866',
-    blue: '#6aa4ff',
-    magenta: '#c792ea',
-    cyan: '#89ddff',
-    white: '#e6e9ef',
-    brightBlack: '#4b5263',
-    brightRed: '#ff6b6b',
-    brightGreen: '#7bd88f',
-    brightYellow: '#ffe082',
-    brightBlue: '#9b72ff',
-    brightMagenta: '#f07178',
-    brightCyan: '#a6e3ff',
-    brightWhite: '#ffffff',
-  }
-}
-
 export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const order = useRef<string[]>([])
@@ -48,35 +23,22 @@ export default function App() {
 
   const attachIfNeeded = (s: Session) => {
     if (!s.opened && s.el) {
-      s.term.options = {
-        convertEol: true,
-        cursorBlink: true,
-        cursorStyle: 'bar',
-        fontFamily: `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`,
-        fontSize: 13,
-        lineHeight: 1.2,
-        scrollback: 8000,
-        theme: xtermThemeFromCSS(),
-      }
       s.term.open(s.el)
       s.fit.fit()
-      // tell backend our initial size (helps full-screen apps)
-      invoke('rush_resize', { session: s.id, cols: s.term.cols, rows: s.term.rows }).catch(() => {})
-      s.term.onResize(({ cols, rows }) => {
-        invoke('rush_resize', { session: s.id, cols, rows }).catch(() => {})
-      })
       s.opened = true
       s.term.focus()
     }
   }
 
   const newTab = async () => {
+    // spawn rush in backend and get the actual session id it uses
     let sessionId: string
     try {
       sessionId = await invoke<string>('rush_spawn', {})
     } catch (err: any) {
+      // show an error tab so user sees what went wrong
       const id = crypto.randomUUID()
-      const term = new Terminal({ convertEol: true, theme: xtermThemeFromCSS() })
+      const term = new Terminal({ convertEol: true })
       const fit = new FitAddon()
       term.loadAddon(fit)
       term.loadAddon(new WebLinksAddon())
@@ -96,7 +58,7 @@ export default function App() {
     }
 
     const id = sessionId
-    const term = new Terminal({ convertEol: true, theme: xtermThemeFromCSS() })
+    const term = new Terminal({ convertEol: true })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.loadAddon(new WebLinksAddon())
@@ -106,13 +68,19 @@ export default function App() {
     order.current.push(id)
     setActiveId(id)
 
+    // wire I/O for this session id
     let gotData = false
     const nudgeTimer = setTimeout(() => {
-      if (!gotData) invoke('rush_write', { session: id, data: '\r' }).catch(() => {})
+      if (!gotData) {
+        invoke('rush_write', { session: id, data: '\r' }).catch(() => {})
+      }
     }, 300)
 
     const un = await listen<string>(`rush:data:${id}`, (e) => {
-      if (!gotData) { gotData = true; clearTimeout(nudgeTimer) }
+      if (!gotData) {
+        gotData = true
+        clearTimeout(nudgeTimer)
+      }
       term.write(e.payload)
     })
     session.unlisten = () => { clearTimeout(nudgeTimer); un() }
@@ -127,7 +95,10 @@ export default function App() {
     const s = sessions.current.get(id)
     if (s) {
       attachIfNeeded(s)
-      requestAnimationFrame(() => { s.fit.fit(); s.term.focus() })
+      requestAnimationFrame(() => {
+        s.fit.fit()
+        s.term.focus()
+      })
     }
   }
 
@@ -138,77 +109,75 @@ export default function App() {
       s.term.dispose()
       sessions.current.delete(id)
       order.current = order.current.filter((x) => x !== id)
-      invoke('rush_close', { session: id }).catch(() => {})
+  invoke('rush_close', { session: id }).catch(() => {})
       setActiveId(order.current[0] ?? null)
-      if (order.current.length === 0) newTab()
+      // If all tabs are closed, create exactly one new tab
+      if (order.current.length === 0) {
+        // avoid awaiting; kick off creation of a single replacement tab
+        newTab()
+      }
     }
   }
 
-  // Once on mount
+  // Initialize exactly once on mount (guard handles React StrictMode double-effect in dev)
   useEffect(() => {
     if (initRef.current) return
     initRef.current = true
     newTab()
   }, [])
 
-  // Fit active terminal on window resize
+  // Keep fitting active terminal on window resize
   useEffect(() => {
     const onResize = () => {
       const s = activeId ? sessions.current.get(activeId) : null
-      if (s && s.opened) { s.fit.fit(); invoke('rush_resize', { session: s.id, cols: s.term.cols, rows: s.term.rows }).catch(() => {}) }
+      if (s && s.opened) s.fit.fit()
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [activeId])
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div className="chrome">
-        <div className="left">
-          <button className="btn" onClick={() => newTab()}>+ New</button>
-          <div className="tablist">
-            {order.current.map((id) => (
-              <div
-                key={id}
-                className={`tab ${id === activeId ? 'active' : ''}`}
-                onClick={() => activate(id)}
-                title={id}
-              >
-                • {id.slice(0, 6)}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="right">
-          <span style={{ color: 'var(--muted)', fontSize: 12 }}>Rush</span>
-        </div>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', gap: 8, padding: 8, background: '#2d3748', color: '#fff' }}>
+        <button onClick={() => newTab()}>+ New</button>
+        {order.current.map((id) => (
+          <button
+            key={id}
+            onClick={() => activate(id)}
+            style={{ background: id === activeId ? '#4a5568' : '#2d3748', color: '#fff' }}
+          >
+            {id.slice(0, 6)}
+          </button>
+        ))}
+        {activeId && (
+          <button onClick={() => closeTab(activeId)} style={{ marginLeft: 'auto' }}>
+            Close
+          </button>
+        )}
       </div>
 
-      <div className="shell-wrap">
-        <div className="term-frame">
-          <div className="terms">
-            {order.current.map((id) => {
-              const s = sessions.current.get(id)!
-              return (
-                <div
-                  key={id}
-                  className={`term ${id === activeId ? '' : 'hidden'}`}
-                  ref={(node) => {
-                    s.el = node
-                    if (node) {
-                      attachIfNeeded(s)
-                      if (id === activeId) requestAnimationFrame(() => s.fit.fit())
-                    }
-                  }}
-                />
-              )
-            })}
-          </div>
-          <div className="footer">
-            <div>⌘/Ctrl+T: New • ⌘/Ctrl+W: Close</div>
-            <div style={{ color: 'var(--brand)' }}>rush</div>
-          </div>
-        </div>
+      {/* Keep ALL terminals mounted; hide inactive via CSS. Use a callback ref, not useRef in newTab */}
+      <div style={{ flex: 1, position: 'relative' }}>
+        {order.current.map((id) => {
+          const s = sessions.current.get(id)!
+          return (
+            <div
+              key={id}
+              ref={(node) => {
+                s.el = node
+                if (node) {
+                  attachIfNeeded(s)
+                  if (id === activeId) requestAnimationFrame(() => s.fit.fit())
+                }
+              }}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: id === activeId ? 'block' : 'none',
+              }}
+            />
+          )
+        })}
       </div>
     </div>
   )
