@@ -6,83 +6,159 @@
     <title>Rush GUI</title>
     <style>
       :root {
-        --bg: #0b1020;
-        --bg-accent: #0f1530;
-        --panel: rgba(255,255,255,0.06);
-        --panel-border: rgba(255,255,255,0.12);
-        --fg: #e6e9ef;
-        --muted: #9aa3b2;
-        --brand: #6aa4ff;
-        --brand-2: #9b72ff;
-        --tab-active: #1f2a44;
-        --tab-hover: #1a233a;
-        --radius: 12px;
-        --shadow: 0 10px 40px rgba(0,0,0,0.45);
-      }
-      html, body, #root { height: 100%; margin: 0; }
-      body {
-        background:
-          radial-gradient(1200px 800px at 80% -10%, rgba(155,114,255,0.15), transparent 60%),
-          radial-gradient(1000px 600px at -10% 110%, rgba(106,164,255,0.18), transparent 60%),
-          var(--bg);
-        color: var(--fg);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      }
-      .chrome {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        padding: 10px 12px;
-        color: var(--fg);
-        -webkit-app-region: drag;
-      }
-      .chrome .left, .chrome .right { display: flex; gap: 8px; align-items: center; }
-      .chrome .right { margin-left: auto; -webkit-app-region: no-drag; }
-      .btn {
-        -webkit-app-region: no-drag;
-        background: var(--panel);
-        border: 1px solid var(--panel-border);
-        color: var(--fg);
-        padding: 6px 10px;
-        border-radius: 8px;
-        cursor: pointer;
-      }
-      .btn:hover { background: var(--tab-hover); }
-      .tablist { display: flex; gap: 6px; -webkit-app-region: no-drag; }
-      .tab {
-        background: var(--panel);
-        border: 1px solid var(--panel-border);
-        color: var(--fg);
-        padding: 6px 10px;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: background 120ms ease, border-color 120ms ease;
-      }
-      .tab:hover { background: var(--tab-hover); }
-      .tab.active {
-        background: var(--tab-active);
-        border-color: rgba(106,164,255,0.35);
-        box-shadow: inset 0 0 0 1px rgba(106,164,255,0.15);
-      }
-      .shell-wrap { height: calc(100% - 58px); padding: 16px; }
-      .term-frame {
-        position: relative; height: 100%;
-        border-radius: var(--radius);
-        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
-        border: 1px solid var(--panel-border);
-        box-shadow: var(--shadow);
-        overflow: hidden;
-      }
-      .terms { position: absolute; inset: 0; }
-      .term { position: absolute; inset: 0; }
-      .term.hidden { display: none; }
-      .footer {
-        position: absolute; inset: auto 0 0 0; height: 28px;
-        display: flex; align-items: center; justify-content: space-between;
-        padding: 0 10px; font-size: 12px; color: var(--muted);
-        background: linear-gradient(180deg, transparent, rgba(0,0,0,0.2));
-        pointer-events: none;
-      }
+      /* Defaults if no theme is selected */
+      --background: #0b1020;
+      --foreground: #e6e9ef;
+      --card: #0f1530;
+      --card-foreground: #e6e9ef;
+      --primary: #6aa4ff;
+      --primary-foreground: #030213;
+      --secondary: #1a233a;
+      --secondary-foreground: #e6e9ef;
+      --muted: #1b2336;
+      --muted-foreground: #9aa3b2;
+      --accent: #9b72ff;
+      --accent-foreground: #0b1020;
+      --destructive: #d4183d;
+      --destructive-foreground: #ffffff;
+      --border: rgba(255,255,255,0.12);
+      --input-background: transparent;
+      --switch-background: rgba(255,255,255,0.12);
+      --ring: #4a5bb5;
+
+      /* Map to GUI tokens used by index.html and xterm */
+      --bg: var(--background);
+      --bg-accent: var(--card);
+      --fg: var(--foreground);
+      --muted: var(--muted-foreground);
+      --panel: var(--secondary);
+      --panel-border: var(--border);
+      --brand: var(--accent);
+      --brand-2: var(--primary);
+      --tab-active: var(--secondary);
+      --tab-hover: var(--muted);
+      --radius: 12px;
+      --shadow: 0 10px 40px rgba(0,0,0,0.45);
+    }
+
+    /* Figma ".dark" (from assets globals.css) */
+    :root[data-theme="dark"], .dark {
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --card: oklch(0.145 0 0);
+      --card-foreground: oklch(0.985 0 0);
+      --popover: oklch(0.145 0 0);
+      --popover-foreground: oklch(0.985 0 0);
+      --primary: oklch(0.985 0 0);
+      --primary-foreground: oklch(0.205 0 0);
+      --secondary: oklch(0.269 0 0);
+      --secondary-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.269 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --accent: oklch(0.269 0 0);
+      --accent-foreground: oklch(0.985 0 0);
+      --destructive: oklch(0.396 0.141 25.723);
+      --destructive-foreground: oklch(0.637 0.237 25.331);
+      --border: oklch(0.269 0 0);
+      --input: oklch(0.269 0 0);
+      --ring: oklch(0.439 0 0);
+    }
+
+    /* Dark Professional */
+    :root[data-theme="dark-professional"], .theme-dark-professional {
+      --background: oklch(0.1763 0.0140 258.357);
+      --foreground: oklch(0.9425 0.0111 243.657);
+      --card: oklch(0.1763 0.0140 258.357);
+      --card-foreground: oklch(0.9425 0.0111 243.657);
+      --popover: oklch(0.1763 0.0140 258.357);
+      --popover-foreground: oklch(0.9425 0.0111 243.657);
+      --primary: oklch(0.9425 0.0111 243.657);
+      --primary-foreground: oklch(0.1763 0.0140 258.357);
+      --secondary: oklch(0.5629 0.0196 256.331);
+      --secondary-foreground: oklch(0.9425 0.0111 243.657);
+      --muted: oklch(0.1873 0.0099 234.391);
+      --muted-foreground: oklch(0.5629 0.0196 256.331);
+      --accent: oklch(0.7153 0.1518 253.306);
+      --accent-foreground: oklch(0.1763 0.0140 258.357);
+      --destructive: oklch(0.6651 0.2046 26.960);
+      --destructive-foreground: oklch(1 0 89.876);
+      --border: oklch(1 0 89.876 / 0.06);
+      --input-background: oklch(0.1873 0.0099 234.391);
+      --switch-background: oklch(0.3019 0.0101 242.012);
+      --ring: oklch(0.7153 0.1518 253.306);
+    }
+
+    /* Light Minimal */
+    :root[data-theme="light-minimal"], .theme-light-minimal {
+      --background: oklch(1 0 89.876);
+      --foreground: oklch(0.2785 0.0132 253.036);
+      --card: oklch(1 0 89.876);
+      --card-foreground: oklch(0.2785 0.0132 253.036);
+      --popover: oklch(1 0 89.876);
+      --popover-foreground: oklch(0.2785 0.0132 253.036);
+      --primary: oklch(0.2785 0.0132 253.036);
+      --primary-foreground: oklch(1 0 89.876);
+      --secondary: oklch(0.9442 0.0053 286.297);
+      --secondary-foreground: oklch(0.2785 0.0132 253.036);
+      --muted: oklch(0.9757 0.0017 247.839);
+      --muted-foreground: oklch(0.5310 0.0172 251.285);
+      --accent: oklch(0.5399 0.1906 257.481);
+      --accent-foreground: oklch(1 0 89.876);
+      --destructive: oklch(0.5517 0.2051 24.525);
+      --destructive-foreground: oklch(1 0 89.876);
+      --border: oklch(0 0 0 / 0.08);
+      --input-background: oklch(0.9667 0.0017 247.839);
+      --switch-background: oklch(0.8508 0.0089 264.516);
+      --ring: oklch(0.5399 0.1906 257.481);
+    }
+
+    /* Nord */
+    :root[data-theme="nord"], .theme-nord {
+      --background: oklch(0.3244 0.0229 264.182);
+      --foreground: oklch(0.8993 0.0164 262.749);
+      --card: oklch(0.3244 0.0229 264.182);
+      --card-foreground: oklch(0.8993 0.0164 262.749);
+      --popover: oklch(0.3244 0.0229 264.182);
+      --popover-foreground: oklch(0.8993 0.0164 262.749);
+      --primary: oklch(0.8993 0.0164 262.749);
+      --primary-foreground: oklch(0.3244 0.0229 264.182);
+      --secondary: oklch(0.4523 0.0352 264.131);
+      --secondary-foreground: oklch(0.8993 0.0164 262.749);
+      --muted: oklch(0.3313 0.0195 260.652);
+      --muted-foreground: oklch(0.4523 0.0352 264.131);
+      --accent: oklch(0.7746 0.0622 217.469);
+      --accent-foreground: oklch(0.3244 0.0229 264.182);
+      --destructive: oklch(0.6061 0.1206 15.342);
+      --destructive-foreground: oklch(1 0 89.876);
+      --border: oklch(0.8993 0.0164 262.749 / 0.06);
+      --input-background: oklch(0.3361 0.0189 264.279);
+      --switch-background: oklch(0.4523 0.0352 264.131);
+      --ring: oklch(0.7746 0.0622 217.469);
+    }
+
+    /* Dracula */
+    :root[data-theme="dracula"], .theme-dracula {
+      --background: oklch(0.2882 0.0221 277.509);
+      --foreground: oklch(0.9775 0.0079 106.545);
+      --card: oklch(0.2882 0.0221 277.509);
+      --card-foreground: oklch(0.9775 0.0079 106.545);
+      --popover: oklch(0.2882 0.0221 277.509);
+      --popover-foreground: oklch(0.9775 0.0079 106.545);
+      --primary: oklch(0.9775 0.0079 106.545);
+      --primary-foreground: oklch(0.2882 0.0221 277.509);
+      --secondary: oklch(0.5598 0.0803 270.086);
+      --secondary-foreground: oklch(0.9775 0.0079 106.545);
+      --muted: oklch(0.3069 0.0202 273.171);
+      --muted-foreground: oklch(0.5598 0.0803 270.086);
+      --accent: oklch(0.7420 0.1485 301.883);
+      --accent-foreground: oklch(0.2882 0.0221 277.509);
+      --destructive: oklch(0.6822 0.2063 24.431);
+      --destructive-foreground: oklch(0.2882 0.0221 277.509);
+      --border: oklch(0.9775 0.0079 106.545 / 0.04);
+      --input-background: oklch(0.3069 0.0202 273.171);
+      --switch-background: oklch(0.4028 0.0322 277.832);
+      --ring: oklch(0.7420 0.1485 301.883);
+    }
     </style>
   </head>
   <body>
