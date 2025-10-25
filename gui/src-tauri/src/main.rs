@@ -99,6 +99,9 @@ async fn rush_spawn(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         _ => break,
       }
     }
+    // notify frontend that the PTY process exited and clean up the writer
+    let _ = app_handle.emit_all(&format!("rush:closed:{}", event_id), true);
+    WRITERS.lock().unwrap().remove(&event_id);
   });
 
   // store writer in a global map if needed; for simplicity, use a per-session tempfile and reopen writer as needed is complex.

@@ -48,6 +48,8 @@ export default function App() {
   const sessions = useRef<Map<string, Session>>(new Map())
   const initRef = useRef(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const [titles, setTitles] = useState<Record<string, string>>({})
+  const [showSettings, setShowSettings] = useState(false)
 
   // Theme state persisted in localStorage
   const [theme, setTheme] = useState<ThemeKey>(() => (localStorage.getItem('rush-theme') as ThemeKey) || 'default')
@@ -81,7 +83,7 @@ export default function App() {
     let sessionId: string
     try {
       sessionId = await invoke<string>('rush_spawn', {})
-    } catch (err: any) {
+  } catch (err: any) {
       // show an error tab so user sees what went wrong
       const id = crypto.randomUUID()
       const term = new Terminal({ convertEol: true, theme: xtermThemeFromCSS() })
@@ -89,9 +91,10 @@ export default function App() {
       term.loadAddon(fit)
       term.loadAddon(new WebLinksAddon())
       const session: Session = { id, term, fit, el: null, opened: false }
-      sessions.current.set(id, session)
+  sessions.current.set(id, session)
       order.current.push(id)
       setActiveId(id)
+  setTitles((t) => ({ ...t, [id]: 'error' }))
       requestAnimationFrame(() => {
         const s = sessions.current.get(id)
         if (s) {
@@ -103,16 +106,17 @@ export default function App() {
       return
     }
 
-    const id = sessionId
+  const id = sessionId
     const term = new Terminal({ convertEol: true, theme: xtermThemeFromCSS() })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.loadAddon(new WebLinksAddon())
 
-    const session: Session = { id, term, fit, el: null, opened: false }
+  const session: Session = { id, term, fit, el: null, opened: false }
     sessions.current.set(id, session)
     order.current.push(id)
     setActiveId(id)
+  setTitles((t) => ({ ...t, [id]: 'rush' }))
 
     // wire I/O for this session id
 let gotData = false
@@ -129,11 +133,16 @@ const nudgeTimer = setTimeout(() => {
       }
       term.write(e.payload)
     })
-      session.unlisten = () => { clearTimeout(nudgeTimer); un() }
-  
-      term.onData((data: string) => {
-        invoke('rush_write', { session: id, data }).catch(() => {})
-      })
+    // Also listen for process exit and auto-close the tab
+    const unClosed = await listen<unknown>(`rush:closed:${id}`, () => {
+      clearTimeout(nudgeTimer)
+      closeTab(id)
+    })
+    session.unlisten = () => { clearTimeout(nudgeTimer); un(); unClosed() }
+
+     term.onData((data: string) => {
+       invoke('rush_write', { session: id, data }).catch(() => {})
+     })
     }
   
     const activate = (id: string) => {
@@ -171,6 +180,7 @@ const nudgeTimer = setTimeout(() => {
           order.current = order.current.filter((x) => x !== id)
           invoke('rush_close', { session: id }).catch(() => {})
           setActiveId(order.current[0] ?? null)
+          setTitles(({ [id]: _drop, ...rest }) => rest)
           // If all tabs are closed, create exactly one new tab
           if (order.current.length === 0) {
             // avoid awaiting; kick off creation of a single replacement tab
@@ -242,43 +252,79 @@ const nudgeTimer = setTimeout(() => {
 
       return (
         <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', gap: 8, padding: 8, background: '#2d3748', color: '#fff' }}>
-            <button onClick={() => newTab()}>+ New</button>
-            {order.current.map((id) => (
+          {/* Title bar (draggable) */}
+          <div className="titlebar" data-tauri-drag-region>
+            <div className="tabs" data-tauri-drag-region="no-drag">
+              {order.current.map((id) => {
+                const isActive = id === activeId
+                const label = titles[id] ?? id.slice(0, 6)
+                return (
+                  <div
+                    key={id}
+                    className={"tab" + (isActive ? " active" : "")}
+                    data-tauri-drag-region="no-drag"
+                    onDoubleClick={() => {
+                      const next = prompt('Rename tab', label)
+                      if (next && next.trim()) setTitles((t) => ({ ...t, [id]: next.trim() }))
+                    }}
+                    onClick={() => activate(id)}
+                    title={id}
+                  >
+                    <span className="title">{label}</span>
+                    <button
+                      className="close icon-btn"
+                      data-tauri-drag-region="no-drag"
+                      onClick={(e) => { e.stopPropagation(); closeTab(id) }}
+                      title="Close tab"
+                      aria-label="Close"
+                    >×</button>
+                  </div>
+                )
+              })}
+              {/* New tab button after last tab */}
               <button
-                key={id}
-                onClick={() => activate(id)}
-                style={{ background: id === activeId ? '#4a5568' : '#2d3748', color: '#fff' }}
-                title={id}
-              >
-                {id.slice(0, 6)}
+                className="new-tab-btn"
+                onClick={() => newTab()}
+                title="New tab"
+                data-tauri-drag-region="no-drag"
+                aria-label="New tab"
+              >+
               </button>
-            ))}
-
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <label htmlFor="theme" style={{ fontSize: 12, opacity: 0.9 }}>Theme</label>
-              <select
-                id="theme"
-                value={theme}
-                onChange={(e) => setTheme(e.target.value as ThemeKey)}
-                style={{ background: '#1f2937', color: '#fff', border: '1px solid #4a5568', borderRadius: 6, padding: '4px 6px' }}
-              >
-                <option value="default">default</option>
-                <option value="dark">dark</option>
-                <option value="dark-professional">dark-professional</option>
-                <option value="light-minimal">light-minimal</option>
-                <option value="nord">nord</option>
-                <option value="dracula">dracula</option>
-              </select>
             </div>
-            {activeId && (
-              <button onClick={() => closeTab(activeId)}>
-                Close
-              </button>
-            )}
+            {/* Spacer becomes draggable region */}
+            <div className="spacer" />
+            {/* Settings gear */}
+            <button
+              className="icon-btn"
+              data-tauri-drag-region="no-drag"
+              onClick={() => setShowSettings((v) => !v)}
+              title="Settings"
+              aria-label="Settings"
+            >⚙️</button>
           </div>
 
-          {/* Keep ALL terminals mounted; hide inactive via CSS. Use a callback ref, not useRef in newTab */}
+          {showSettings && (
+            <div className="settings-pop" data-tauri-drag-region="no-drag">
+              <div style={{ display: 'grid', gap: 8 }}>
+                <label style={{ fontSize: 12, opacity: 0.9 }}>Theme</label>
+                <select
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value as ThemeKey)}
+                  style={{ background: 'var(--input-background)', color: 'var(--fg)', border: '1px solid var(--panel-border)', borderRadius: 8, padding: '6px 8px' }}
+                  data-tauri-drag-region="no-drag"
+                >
+                  <option value="default">default</option>
+                  <option value="dark">dark</option>
+                  <option value="dark-professional">dark-professional</option>
+                  <option value="light-minimal">light-minimal</option>
+                  <option value="nord">nord</option>
+                  <option value="dracula">dracula</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Terminal area */}
           <div ref={containerRef} style={{ flex: 1, position: 'relative' }}>
             {order.current.map((id) => {
               const s = sessions.current.get(id)!

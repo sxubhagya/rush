@@ -5,40 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rush GUI</title>
     <style>
-      :root {
-      /* Defaults if no theme is selected */
-      --background: #0b1020;
-      --foreground: #e6e9ef;
-      --card: #0f1530;
-      --card-foreground: #e6e9ef;
-      --primary: #6aa4ff;
-      --primary-foreground: #030213;
-      --secondary: #1a233a;
-      --secondary-foreground: #e6e9ef;
-      --muted: #1b2336;
-      --muted-foreground: #9aa3b2;
-      --accent: #9b72ff;
-      --accent-foreground: #0b1020;
-      --destructive: #d4183d;
-      --destructive-foreground: #ffffff;
-      --border: rgba(255,255,255,0.12);
-      --input-background: transparent;
-      --switch-background: rgba(255,255,255,0.12);
-      --ring: #4a5bb5;
+     /* Remove default margin and ensure the app fills the window */
+     html, body, #root { height: 100%; }
+     html, body {
+       margin: 0;
+       padding: 0;
+       background: var(--bg);
+       color: var(--fg);
+     }
+  :root {
+        /* Defaults if no theme is selected */
+        --background: #0b1020;
+        --foreground: #e6e9ef;
+        --card: #0f1530;
+        --card-foreground: #e6e9ef;
+        --primary: #6aa4ff;
+        --primary-foreground: #030213;
+        --secondary: #1a233a;
+        --secondary-foreground: #e6e9ef;
+        --muted: #1b2336;
+        --muted-foreground: #9aa3b2;
+        --accent: #9b72ff;
+        --accent-foreground: #0b1020;
+        --destructive: #d4183d;
+        --destructive-foreground: #ffffff;
+        --border: rgba(255,255,255,0.12);
+        --input-background: transparent;
+        --switch-background: rgba(255,255,255,0.12);
+        --ring: #4a5bb5;
 
-      /* Map to GUI tokens used by index.html and xterm */
-      --bg: var(--background);
-      --bg-accent: var(--card);
-      --fg: var(--foreground);
-      --muted: var(--muted-foreground);
-      --panel: var(--secondary);
-      --panel-border: var(--border);
-      --brand: var(--accent);
-      --brand-2: var(--primary);
-      --tab-active: var(--secondary);
-      --tab-hover: var(--muted);
-      --radius: 12px;
-      --shadow: 0 10px 40px rgba(0,0,0,0.45);
+        /* Map to GUI tokens used by index.html and xterm */
+        --bg: var(--background);
+        --bg-accent: var(--card);
+        --fg: var(--foreground);
+        --muted: var(--muted-foreground);
+        --panel: var(--secondary);
+        --panel-border: var(--border);
+        --brand: var(--accent);
+        --brand-2: var(--primary);
+        --tab-active: var(--secondary);
+        --tab-hover: var(--muted);
+        --radius: 12px;
+        --shadow: 0 10px 40px rgba(0,0,0,0.45);
     }
 
     /* Figma ".dark" (from assets globals.css) */
@@ -158,6 +166,89 @@
       --input-background: oklch(0.3069 0.0202 273.171);
       --switch-background: oklch(0.4028 0.0322 277.832);
       --ring: oklch(0.7420 0.1485 301.883);
+    }
+
+    /* App chrome */
+    .titlebar {
+      display: flex;
+      align-items: center; /* centers content vertically */
+      padding: 4px 8px;    /* tighter */
+       gap: 8px;
+       background: var(--bg-accent);
+       color: var(--fg);
+       border-bottom: 1px solid var(--panel-border);
+       user-select: none;
+       -webkit-user-select: none;
+     }
+     .tabs {
+      display: flex;
+      align-items: center;  /* center tabs and + vertically */
+       gap: 4px;
+     }
+     .tab {
+       display: inline-flex;
+       align-items: center;
+       gap: 8px;
+      max-width: 240px;
+      padding: 4px 8px;  /* smaller height */
+       border: 1px solid var(--panel-border);
+       border-bottom: 1px solid var(--panel-border);
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+       background: color-mix(in oklab, var(--bg-accent), black 6%);
+       color: var(--fg);
+      font: 500 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+       cursor: default;
+     }
+     .tab.active {
+       background: var(--bg-accent);
+       border-bottom-color: transparent; /* visually connects to pane */
+     }
+     .tab .title {
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
+     }
+     .tab .close {
+       opacity: 0.6;
+       transition: opacity .15s ease;
+     }
+     .tab:hover .close { opacity: 1; }
+     .spacer { flex: 1 1 auto; }
+     .icon-btn {
+       background: transparent;
+       color: var(--fg);
+       border: 1px solid var(--panel-border);
+       border-radius: 8px;
+      width: 24px; height: 24px;
+       display: inline-flex; align-items: center; justify-content: center;
+     }
+     /* New-tab button: no box; highlight on hover; centered by flex alignment */
+    .new-tab-btn {
+      background: transparent;
+      color: var(--fg);
+      border: none;
+      border-radius: 6px;
+      height: 24px;
+      padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .new-tab-btn:hover {
+      background: var(--tab-hover);
+    }
+    .settings-pop {
+      position: absolute;
+      right: 8px;
+      top: 38px;
+      background: var(--panel);
+      color: var(--fg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+      min-width: 220px;
+      z-index: 10;
     }
     </style>
   </head>
