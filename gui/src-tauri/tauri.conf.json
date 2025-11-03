@@ -1,11 +1,11 @@
 {
   "package": {
-    "productName": "RushGUI",
+    "productName": "Rush",
     "version": "0.1.0"
   },
   "build": {
-    "beforeDevCommand": "vite",
-    "beforeBuildCommand": "vite build",
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build",
     "devPath": "http://localhost:5173",
     "distDir": "../dist"
   },
@@ -19,7 +19,7 @@
         "title": "Rush",
         "width": 1000,
         "height": 700,
-        "decorations": false
+        "decorations": true
       }
     ],
     "security": {
